@@ -44,3 +44,38 @@ The shared configuration file lives at =config/default.yml= inside this gem. Con
 inherit_gem:
   rubocop-ddoherty: 'config/default.yml'
 #+end_src
+
+** Shopify configuration and Ruby compatibility
+
+=config/vendor/shopify.yml= is a vendored copy of =rubocop-shopify= 2.18.0:
+https://github.com/Shopify/ruby-style-guide/tree/v2.18.0
+Its MIT license is included alongside it in =shopify-LICENSE.md=.
+
+Shopify 3.0.0 through 3.1.0 require Ruby >= 3.3, so this gem no longer
+requires =rubocop-shopify=. Vendoring keeps consumers able to resolve their
+lint and test dependencies together on Ruby 3.2. The explicit RuboCop
+=~> 1.62= dependency preserves Shopify 2.18's previous version constraint;
+plugin dependencies can impose a higher minimum.
+
+Changes from the upstream snapshot:
+- Remove =Style/DoubleCopDisableDirective=, which RuboCop 1.92.3 reports as
+  removed. Its replacement, =Lint/CopDirectiveSyntax=, remains disabled as
+  in Shopify 2.18; no other lint settings change.
+- Compare versions with explicit =Gem::Version= objects instead of requiring
+  Shopify's RubyGems monkey patch. Retain the upstream version guards.
+
+When refreshing the snapshot, review the upstream configuration diff and
+Ruby requirements, retain the license, and test consumers before updating
+their lockfiles or releasing. Consumer lockfiles must eventually resolve
+the new shared gem revision to receive this fix.
+
+Run the configuration regression check from this repository:
+
+#+begin_src sh
+bundle install
+BUNDLE_GEMFILE="$PWD/Gemfile" ruby test/config_test.rb
+#+end_src
+
+It checks downstream =inherit_gem= loading, absence of configuration warnings,
+the replacement directive cop's setting, and inclusion of the vendored
+configuration and license in the gemspec.
